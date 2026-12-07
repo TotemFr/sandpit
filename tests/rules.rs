@@ -225,3 +225,47 @@ fn acid_cannot_eat_stone() {
     assert_eq!(world.count(Element::Stone), 100);
     assert_eq!(world.count(Element::Acid), 100);
 }
+
+#[test]
+fn nothing_leaves_the_grid() {
+    let mut world = World::new(32, 24, 16);
+    let mix = [Element::Sand, Element::Water, Element::Oil, Element::Empty];
+    for y in 0..24 {
+        for x in 0..32 {
+            world.set(x, y, mix[(x * 7 + y * 3) % 4]);
+        }
+    }
+    let before = mix.map(|element| world.count(element));
+    run(&mut world, 2000);
+    let after = mix.map(|element| world.count(element));
+    assert_eq!(before, after);
+}
+
+#[test]
+fn rising_steam_moves_at_most_one_row_per_tick() {
+    let mut world = World::new(10, 40, 17);
+    world.set(5, 39, Element::Steam);
+    for tick in 1..30 {
+        world.step();
+        let row = (0..40).find(|&y| (0..10).any(|x| world.get(x, y) == Element::Steam));
+        assert!(
+            row.unwrap() >= 39 - tick,
+            "steam jumped ahead on tick {tick}"
+        );
+    }
+}
+
+#[test]
+fn same_seed_gives_same_result() {
+    let scene = |seed| {
+        let mut world = World::new(48, 32, seed);
+        for tick in 0..400 {
+            let element = [Element::Sand, Element::Water, Element::Fire, Element::Oil][tick / 100];
+            world.paint(24, 2, 3, element);
+            world.step();
+        }
+        world.render().to_vec()
+    };
+    assert_eq!(scene(42), scene(42));
+    assert_ne!(scene(42), scene(43));
+}

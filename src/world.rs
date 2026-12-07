@@ -104,6 +104,8 @@ impl World {
 
     pub fn step(&mut self) {
         self.clock = !self.clock;
+        // With a fixed sweep the particle on one side always gets first pick of
+        // a free cell, so piles and puddles slowly creep in that direction.
         let left_to_right = self.frame.is_multiple_of(2);
         for y in (0..self.height as i32).rev() {
             for i in 0..self.width as i32 {
