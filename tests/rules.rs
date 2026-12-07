@@ -44,3 +44,73 @@ fn sand_rests_on_stone() {
     assert_eq!(world.get(4, 5), Element::Sand);
     assert_eq!(world.count(Element::Stone), 10);
 }
+
+fn fill(
+    world: &mut World,
+    xs: std::ops::Range<usize>,
+    ys: std::ops::Range<usize>,
+    element: Element,
+) {
+    for y in ys {
+        for x in xs.clone() {
+            world.set(x, y, element);
+        }
+    }
+}
+
+fn surface(world: &World, x: usize) -> usize {
+    (0..world.height())
+        .find(|&y| world.get(x, y) != Element::Empty)
+        .unwrap_or(world.height())
+}
+
+#[test]
+fn sand_sinks_through_water() {
+    let mut world = World::new(20, 30, 2);
+    fill(&mut world, 0..20, 15..30, Element::Water);
+    fill(&mut world, 5..15, 0..4, Element::Sand);
+    run(&mut world, 300);
+
+    assert_eq!(world.count(Element::Sand), 40);
+    assert_eq!(world.count(Element::Water), 300);
+    for x in 0..20 {
+        if let Some(top) = (0..30).find(|&y| world.get(x, y) == Element::Sand) {
+            assert!(
+                (top..30).all(|y| world.get(x, y) == Element::Sand),
+                "water is trapped under sand in column {x}"
+            );
+        }
+    }
+    let settled = (20..30)
+        .flat_map(|y| (0..20).map(move |x| (x, y)))
+        .filter(|&(x, y)| world.get(x, y) == Element::Sand)
+        .count();
+    assert_eq!(settled, 40, "some sand is still floating");
+}
+
+#[test]
+fn water_levels_out() {
+    let mut world = World::new(40, 30, 3);
+    fill(&mut world, 0..8, 0..30, Element::Water);
+    run(&mut world, 1000);
+
+    let heights: Vec<usize> = (0..40).map(|x| surface(&world, x)).collect();
+    let (low, high) = (heights.iter().min().unwrap(), heights.iter().max().unwrap());
+    assert!(high - low <= 1, "surface still uneven: {heights:?}");
+}
+
+#[test]
+fn oil_floats_on_water() {
+    let mut world = World::new(20, 30, 4);
+    fill(&mut world, 0..20, 20..30, Element::Oil);
+    fill(&mut world, 0..20, 5..15, Element::Water);
+    run(&mut world, 600);
+
+    for x in 0..20 {
+        let lowest_oil = (0..30).rev().find(|&y| world.get(x, y) == Element::Oil);
+        let highest_water = (0..30).find(|&y| world.get(x, y) == Element::Water);
+        if let (Some(oil), Some(water)) = (lowest_oil, highest_water) {
+            assert!(oil < water, "oil below water in column {x}");
+        }
+    }
+}

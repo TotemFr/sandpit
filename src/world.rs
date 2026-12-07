@@ -126,8 +126,10 @@ impl World {
             return;
         }
         self.cells[i].clock = self.clock;
-        if cell.element.kind() == Kind::Powder {
-            self.update_powder(x, y);
+        match cell.element.kind() {
+            Kind::Powder => self.update_powder(x, y),
+            Kind::Liquid => self.update_liquid(x, y),
+            Kind::Empty | Kind::Solid => {}
         }
     }
 
@@ -138,6 +140,44 @@ impl World {
                 return;
             }
         }
+    }
+
+    fn update_liquid(&mut self, x: i32, y: i32) {
+        let dir = self.rng.sign();
+        for dx in [0, dir, -dir] {
+            if self.sink(x, y, x + dx, y + 1) {
+                return;
+            }
+        }
+        let spread = self.element_at(x, y).spread();
+        for dx in [dir, -dir] {
+            let mut reach = 0;
+            for step in 1..=spread {
+                let tx = x + dx * step;
+                if self.element_at(tx, y) != Element::Empty {
+                    break;
+                }
+                reach = step;
+                if self.element_at(tx, y + 1) == Element::Empty {
+                    break;
+                }
+            }
+            if reach > 0 {
+                self.swap(x, y, x + dx * reach, y);
+                return;
+            }
+        }
+    }
+
+    fn element_at(&self, x: i32, y: i32) -> Element {
+        self.index(x, y)
+            .map_or(Element::Stone, |i| self.cells[i].element)
+    }
+
+    fn swap(&mut self, x: i32, y: i32, tx: i32, ty: i32) {
+        let i = y as usize * self.width + x as usize;
+        let j = ty as usize * self.width + tx as usize;
+        self.cells.swap(i, j);
     }
 
     fn sink(&mut self, x: i32, y: i32, tx: i32, ty: i32) -> bool {
