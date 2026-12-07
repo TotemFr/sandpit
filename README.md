@@ -10,7 +10,8 @@ Play it at https://totemfr.github.io/sandpit/
 
 - Drag on the canvas to paint. A finger works too.
 - The scroll wheel or `[` and `]` change the brush size.
-- Pick a material from the toolbar or with the keys: `1` sand, `2` water, `3` oil, `4` stone, `5` wood, `6` fire, `7` lava, `8` ice, `9` plant, `0` acid, `-` smoke, `=` steam, `g` gunpowder, `e` eraser.
+- Pick a material from the toolbar or with the keys: `1` sand, `2` water, `3` oil, `4` stone, `5` wood, `6` fire, `7` lava, `8` ice, `9` plant, `0` acid, `-` smoke, `=` steam, `g` gunpowder, `w` wind, `e` eraser.
+- The wind brush pushes loose particles in the direction you drag it.
 - Space pauses, `.` steps one frame while paused and `c` clears the screen.
 
 ## Elements

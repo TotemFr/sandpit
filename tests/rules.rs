@@ -290,3 +290,19 @@ fn explosions_blow_holes_in_wood() {
     world.step();
     assert!(world.count(Element::Wood) < 800 - 30);
 }
+
+#[test]
+fn wind_pushes_loose_particles_but_not_stone() {
+    let mut world = World::new(40, 20, 20);
+    fill(&mut world, 10..14, 5..10, Element::Sand);
+    fill(&mut world, 14..16, 5..10, Element::Stone);
+    fill(&mut world, 10..14, 12..16, Element::Water);
+    world.blow(12, 13, 4, 4, 0);
+    world.blow(12, 7, 4, -3, 0);
+
+    assert!((12..16).all(|y| (14..18).any(|x| world.get(x, y) == Element::Water)));
+    assert!((5..10).all(|y| world.get(6, y) == Element::Sand || world.get(7, y) == Element::Sand));
+    assert_eq!(world.count(Element::Stone), 10);
+    assert_eq!(world.count(Element::Sand), 20);
+    assert_eq!(world.count(Element::Water), 16);
+}

@@ -18,6 +18,7 @@ const tools = [
   { name: 'smoke', key: '-' },
   { name: 'steam', key: '=' },
   { name: 'gunpowder', key: 'g' },
+  { name: 'wind', key: 'w' },
   { name: 'eraser', key: 'e' },
 ];
 
@@ -25,6 +26,8 @@ const wasm = await init();
 const sandbox = new Sandbox(WIDTH, HEIGHT, crypto.getRandomValues(new Uint32Array(1))[0]);
 const elementIds = new Map(element_names().map((name, id) => [name, id]));
 elementIds.set('eraser', elementIds.get('empty'));
+
+const swatches = { wind: '#7d8b96' };
 
 const stage = document.getElementById('stage');
 const canvas = document.getElementById('screen');
@@ -43,7 +46,7 @@ for (const t of tools) {
   const swatch = document.createElement('span');
   const key = document.createElement('kbd');
   swatch.className = 'swatch';
-  swatch.style.background = element_swatch(elementIds.get(t.name));
+  swatch.style.background = swatches[t.name] ?? element_swatch(elementIds.get(t.name));
   key.textContent = t.key;
   button.append(swatch, t.name, key);
   button.addEventListener('click', () => pick(t));
@@ -157,7 +160,11 @@ pauseButton.addEventListener('click', togglePause);
 function paint() {
   if (!stroke) return;
   const { from, to } = stroke;
-  sandbox.paint(from.x, from.y, to.x, to.y, brush, elementIds.get(tool.name));
+  if (tool.name === 'wind') {
+    sandbox.blow(to.x, to.y, brush, to.x - from.x, to.y - from.y);
+  } else {
+    sandbox.paint(from.x, from.y, to.x, to.y, brush, elementIds.get(tool.name));
+  }
   stroke.from = to;
 }
 

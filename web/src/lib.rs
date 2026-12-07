@@ -25,6 +25,10 @@ impl Sandbox {
         }
     }
 
+    pub fn blow(&mut self, x: i32, y: i32, radius: i32, dx: i32, dy: i32) {
+        self.world.blow(x, y, radius, dx, dy);
+    }
+
     pub fn clear(&mut self) {
         self.world.clear();
     }

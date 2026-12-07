@@ -117,6 +117,49 @@ impl World {
         }
     }
 
+    pub fn blow(&mut self, cx: i32, cy: i32, radius: i32, dx: i32, dy: i32) {
+        let (dx, dy) = (dx.clamp(-4, 4), dy.clamp(-4, 4));
+        let (sx, sy) = (dx.signum(), dy.signum());
+        for row in 0..=radius * 2 {
+            let y = if sy > 0 {
+                cy + radius - row
+            } else {
+                cy - radius + row
+            };
+            for column in 0..=radius * 2 {
+                let x = if sx > 0 {
+                    cx + radius - column
+                } else {
+                    cx - radius + column
+                };
+                let (ox, oy) = (x - cx, y - cy);
+                if ox * ox + oy * oy > radius * radius {
+                    continue;
+                }
+                let Some(i) = self.index(x, y) else { continue };
+                let loose = matches!(
+                    self.cells[i].element.kind(),
+                    Kind::Powder | Kind::Liquid | Kind::Gas
+                );
+                if !loose {
+                    continue;
+                }
+                let (mut px, mut py) = (x, y);
+                for step in 1..=dx.abs().max(dy.abs()) {
+                    let nx = if step <= dx.abs() { px + sx } else { px };
+                    let ny = if step <= dy.abs() { py + sy } else { py };
+                    if self.element_at(nx, ny) != Element::Empty {
+                        break;
+                    }
+                    self.swap(px, py, nx, ny);
+                    (px, py) = (nx, ny);
+                }
+                let j = py as usize * self.width + px as usize;
+                self.cells[j].speed = 0;
+            }
+        }
+    }
+
     pub fn step(&mut self) {
         self.clock = !self.clock;
         // With a fixed sweep the particle on one side always gets first pick of
