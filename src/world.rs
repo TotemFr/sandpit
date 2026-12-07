@@ -285,6 +285,9 @@ impl World {
                 self.ignite(x + dx, y + dy);
             }
         }
+        if self.cells[i].element != Element::Fire {
+            return;
+        }
         self.cells[i].shade = self.rng.next_u32() as u8;
         if self.cells[i].life == 0 {
             self.cells[i] = if self.rng.chance(0.4) {
