@@ -28,7 +28,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let pixels = world.render();
         let mut changed = pixels.to_vec();
-        for (new, old) in changed.chunks_exact_mut(4).zip(previous.chunks_exact(4)) {
+        let (new_pixels, _) = changed.as_chunks_mut::<4>();
+        for (new, old) in new_pixels.iter_mut().zip(previous.as_chunks::<4>().0) {
             if new == old {
                 new[3] = 0;
             }
@@ -90,9 +91,9 @@ fn pour(world: &mut World, tick: usize) {
 
 fn upscale(pixels: &[u8]) -> Vec<u8> {
     let mut scaled = Vec::with_capacity(pixels.len() * SCALE * SCALE);
-    for row in pixels.chunks_exact(WIDTH * 4) {
+    for row in pixels.as_chunks::<{ WIDTH * 4 }>().0 {
         let mut line = Vec::with_capacity(row.len() * SCALE);
-        for pixel in row.chunks_exact(4) {
+        for pixel in row.as_chunks::<4>().0 {
             for _ in 0..SCALE {
                 line.extend_from_slice(pixel);
             }

@@ -136,7 +136,7 @@ impl World {
     }
 
     pub fn render(&mut self) -> &[u8] {
-        for (cell, pixel) in self.cells.iter().zip(self.pixels.chunks_exact_mut(4)) {
+        for (cell, pixel) in self.cells.iter().zip(self.pixels.as_chunks_mut::<4>().0) {
             pixel[..3].copy_from_slice(&cell.element.color(cell.shade, cell.life));
         }
         &self.pixels
