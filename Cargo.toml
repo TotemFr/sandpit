@@ -1,0 +1,12 @@
+[package]
+name = "sandpit"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "A falling-sand toy"
+repository = "https://github.com/TotemFr/sandpit"
+
+[dependencies]
+
+[profile.release]
+lto = true
