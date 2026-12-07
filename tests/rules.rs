@@ -202,7 +202,7 @@ fn plant_grows_into_water() {
     let mut world = World::new(20, 20, 13);
     fill(&mut world, 0..20, 10..20, Element::Water);
     world.set(10, 19, Element::Plant);
-    run(&mut world, 500);
+    run(&mut world, 1500);
     assert!(world.count(Element::Plant) > 50);
 }
 

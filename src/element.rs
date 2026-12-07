@@ -103,7 +103,7 @@ impl Element {
         match self {
             Element::Water => 6,
             Element::Oil | Element::Acid => 4,
-            Element::Lava => 1,
+            Element::Lava => 2,
             _ => 0,
         }
     }

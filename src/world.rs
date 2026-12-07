@@ -86,6 +86,10 @@ impl World {
     }
 
     pub fn paint(&mut self, cx: i32, cy: i32, radius: i32, element: Element) {
+        let density = match element.kind() {
+            Kind::Empty | Kind::Solid => 1.0,
+            Kind::Powder | Kind::Liquid | Kind::Gas => 0.5,
+        };
         for y in cy - radius..=cy + radius {
             for x in cx - radius..=cx + radius {
                 let (dx, dy) = (x - cx, y - cy);
@@ -95,10 +99,21 @@ impl World {
                 let Some(i) = self.index(x, y) else { continue };
                 if element == Element::Empty {
                     self.cells[i] = EMPTY;
-                } else if self.cells[i].element == Element::Empty {
+                } else if self.cells[i].element == Element::Empty && self.rng.chance(density) {
                     self.cells[i] = self.spawn(element);
                 }
             }
+        }
+    }
+
+    pub fn paint_line(&mut self, from: (i32, i32), to: (i32, i32), radius: i32, element: Element) {
+        let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+        let gap = (radius / 2).max(1);
+        let steps = (dx.abs().max(dy.abs()) / gap).max(1);
+        for step in 0..=steps {
+            let x = from.0 + dx * step / steps;
+            let y = from.1 + dy * step / steps;
+            self.paint(x, y, radius, element);
         }
     }
 
@@ -215,8 +230,8 @@ impl World {
                 self.ignite(x + dx, y + dy);
             }
         }
-        if self.rng.chance(0.35) {
-            self.update_liquid(x, y);
+        if !self.fall(x, y) && !self.slide(x, y) && self.rng.chance(0.5) {
+            self.flow(x, y);
         }
     }
 
@@ -237,7 +252,7 @@ impl World {
 
     fn update_plant(&mut self, x: i32, y: i32) {
         let (dx, dy) = AROUND[self.rng.below(8) as usize];
-        if self.element_at(x + dx, y + dy) == Element::Water && self.rng.chance(0.25) {
+        if self.element_at(x + dx, y + dy) == Element::Water && self.rng.chance(0.03) {
             self.replace(x + dx, y + dy, Element::Plant);
         }
     }
@@ -310,27 +325,24 @@ impl World {
     }
 
     fn update_powder(&mut self, x: i32, y: i32) {
-        if self.fall(x, y) {
-            return;
-        }
-        let dir = self.rng.sign();
-        for dx in [dir, -dir] {
-            if self.sink(x, y, x + dx, y + 1) {
-                return;
-            }
+        if !self.fall(x, y) {
+            self.slide(x, y);
         }
     }
 
     fn update_liquid(&mut self, x: i32, y: i32) {
-        if self.fall(x, y) {
-            return;
+        if !self.fall(x, y) && !self.slide(x, y) {
+            self.flow(x, y);
         }
+    }
+
+    fn slide(&mut self, x: i32, y: i32) -> bool {
         let dir = self.rng.sign();
-        for dx in [dir, -dir] {
-            if self.sink(x, y, x + dx, y + 1) {
-                return;
-            }
-        }
+        self.sink(x, y, x + dir, y + 1) || self.sink(x, y, x - dir, y + 1)
+    }
+
+    fn flow(&mut self, x: i32, y: i32) {
+        let dir = self.rng.sign();
         let spread = self.element_at(x, y).spread();
         for dx in [dir, -dir] {
             let mut reach = 0;
