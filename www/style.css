@@ -74,6 +74,10 @@ button {
   cursor: pointer;
 }
 
+#share {
+  justify-content: center;
+}
+
 button:hover {
   border-color: #4c4c53;
 }
@@ -87,7 +91,7 @@ button.on {
   width: 10px;
   height: 10px;
   flex: none;
-  outline: 1px solid #00000066;
+  outline: 1px solid #ffffff2e;
 }
 
 kbd {

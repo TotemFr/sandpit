@@ -27,7 +27,7 @@ const sandbox = new Sandbox(WIDTH, HEIGHT, crypto.getRandomValues(new Uint32Arra
 const elementIds = new Map(element_names().map((name, id) => [name, id]));
 elementIds.set('eraser', elementIds.get('empty'));
 
-const swatches = { wind: '#7d8b96' };
+const swatches = { wind: '#7d8b96', eraser: 'transparent' };
 
 const stage = document.getElementById('stage');
 const canvas = document.getElementById('screen');
@@ -73,16 +73,68 @@ function togglePause() {
 }
 
 let fps = 0;
+let notice = '';
+let noticeTimer = 0;
 
 function showStatus() {
   const state = paused ? '  paused' : '';
-  status.textContent = `${fps} fps  ${sandbox.particle_count()} particles\nbrush ${brush}${state}`;
+  const extra = notice ? `\n${notice}` : '';
+  status.textContent = `${fps} fps  ${sandbox.particle_count()} particles\nbrush ${brush}${state}${extra}`;
+}
+
+function tell(message) {
+  notice = message;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    notice = '';
+    showStatus();
+  }, 3000);
+  showStatus();
+}
+
+async function squeeze(bytes, stream) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+
+function toBase64Url(bytes) {
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(code) {
+  const text = atob(code.replaceAll('-', '+').replaceAll('_', '/'));
+  return Uint8Array.from(text, (c) => c.charCodeAt(0));
+}
+
+async function share() {
+  const packed = await squeeze(sandbox.save(), new CompressionStream('deflate-raw'));
+  history.replaceState(null, '', `#${toBase64Url(packed)}`);
+  try {
+    await navigator.clipboard.writeText(location.href);
+    tell('link copied');
+  } catch {
+    tell('link is in the address bar');
+  }
+}
+
+async function loadFromLink() {
+  const code = location.hash.slice(1);
+  if (!code) return;
+  try {
+    sandbox.load(await squeeze(fromBase64Url(code), new DecompressionStream('deflate-raw')));
+  } catch {
+    tell("couldn't read that link");
+  }
 }
 
 function fit() {
-  const room = Math.min((stage.clientWidth - 24) / WIDTH, (stage.clientHeight - 24) / HEIGHT);
+  const style = getComputedStyle(stage);
+  const width = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const height = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  const room = Math.min(width / WIDTH, height / HEIGHT);
   const ratio = window.devicePixelRatio || 1;
-  const scale = room * ratio >= 1 ? Math.floor(room * ratio) / ratio : room;
+  const scale = ratio >= 2 || room < 1 ? room : Math.floor(room * ratio) / ratio;
   canvas.style.width = `${WIDTH * scale}px`;
   canvas.style.height = `${HEIGHT * scale}px`;
 }
@@ -156,12 +208,15 @@ document.getElementById('bigger').addEventListener('click', () => resizeBrush(1)
 document.getElementById('clear').addEventListener('click', () => sandbox.clear());
 document.getElementById('step').addEventListener('click', () => sandbox.step());
 pauseButton.addEventListener('click', togglePause);
+document.getElementById('share').addEventListener('click', share);
+window.addEventListener('hashchange', loadFromLink);
+await loadFromLink();
 
 function paint() {
   if (!stroke) return;
   const { from, to } = stroke;
   if (tool.name === 'wind') {
-    sandbox.blow(to.x, to.y, brush, to.x - from.x, to.y - from.y);
+    sandbox.blow(to.x, to.y, brush, (to.x - from.x) * 2, (to.y - from.y) * 2);
   } else {
     sandbox.paint(from.x, from.y, to.x, to.y, brush, elementIds.get(tool.name));
   }
