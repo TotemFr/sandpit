@@ -8,6 +8,9 @@ repository = "https://github.com/TotemFr/sandpit"
 
 [dependencies]
 
+[workspace]
+members = ["web"]
+
 [profile.release]
 lto = true
 

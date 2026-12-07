@@ -70,6 +70,10 @@ impl Element {
         }
     }
 
+    pub fn swatch(self) -> [u8; 3] {
+        self.color(128, 255)
+    }
+
     pub(crate) fn kind(self) -> Kind {
         match self {
             Element::Empty => Kind::Empty,
