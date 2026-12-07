@@ -153,6 +153,8 @@ impl World {
             Element::Smoke | Element::Steam => self.update_vapour(x, y),
             Element::Lava => self.update_lava(x, y),
             Element::Ice => self.update_ice(x, y),
+            Element::Plant => self.update_plant(x, y),
+            Element::Acid => self.update_acid(x, y),
             _ => match cell.element.kind() {
                 Kind::Powder => self.update_powder(x, y),
                 Kind::Liquid => self.update_liquid(x, y),
@@ -229,6 +231,29 @@ impl World {
                 _ => {}
             }
         }
+    }
+
+    fn update_plant(&mut self, x: i32, y: i32) {
+        let (dx, dy) = AROUND[self.rng.below(8) as usize];
+        if self.element_at(x + dx, y + dy) == Element::Water && self.rng.chance(0.25) {
+            self.replace(x + dx, y + dy, Element::Plant);
+        }
+    }
+
+    fn update_acid(&mut self, x: i32, y: i32) {
+        let (dx, dy) = ADJACENT[self.rng.below(4) as usize];
+        if self.element_at(x + dx, y + dy).dissolves_in_acid() && self.rng.chance(0.2) {
+            if self.rng.chance(0.3) {
+                self.replace(x + dx, y + dy, Element::Smoke);
+            } else {
+                self.replace(x + dx, y + dy, Element::Empty);
+            }
+            if self.rng.chance(0.5) {
+                self.replace(x, y, Element::Empty);
+            }
+            return;
+        }
+        self.update_liquid(x, y);
     }
 
     fn replace(&mut self, x: i32, y: i32, element: Element) {

@@ -196,3 +196,32 @@ fn ice_freezes_water_and_melts_next_to_lava() {
     run(&mut world, 30);
     assert!(world.count(Element::Ice) < 20, "the ice never melted");
 }
+
+#[test]
+fn plant_grows_into_water() {
+    let mut world = World::new(20, 20, 13);
+    fill(&mut world, 0..20, 10..20, Element::Water);
+    world.set(10, 19, Element::Plant);
+    run(&mut world, 500);
+    assert!(world.count(Element::Plant) > 50);
+}
+
+#[test]
+fn acid_eats_wood_and_is_used_up() {
+    let mut world = World::new(20, 30, 14);
+    fill(&mut world, 0..20, 20..30, Element::Wood);
+    fill(&mut world, 5..15, 0..3, Element::Acid);
+    run(&mut world, 1000);
+    assert!(world.count(Element::Wood) < 200, "acid left the wood alone");
+    assert!(world.count(Element::Acid) < 30, "acid was never used up");
+}
+
+#[test]
+fn acid_cannot_eat_stone() {
+    let mut world = World::new(20, 20, 15);
+    fill(&mut world, 0..20, 15..20, Element::Stone);
+    fill(&mut world, 0..20, 10..15, Element::Acid);
+    run(&mut world, 500);
+    assert_eq!(world.count(Element::Stone), 100);
+    assert_eq!(world.count(Element::Acid), 100);
+}
