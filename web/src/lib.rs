@@ -33,6 +33,14 @@ impl Sandbox {
         self.world.clear();
     }
 
+    pub fn save(&self) -> Vec<u8> {
+        self.world.save()
+    }
+
+    pub fn load(&mut self, scene: &[u8]) -> Result<(), JsError> {
+        self.world.load(scene).map_err(JsError::new)
+    }
+
     pub fn particle_count(&self) -> usize {
         self.world.particle_count()
     }

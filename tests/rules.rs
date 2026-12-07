@@ -306,3 +306,34 @@ fn wind_pushes_loose_particles_but_not_stone() {
     assert_eq!(world.count(Element::Sand), 20);
     assert_eq!(world.count(Element::Water), 16);
 }
+
+#[test]
+fn saved_scenes_load_back_the_same() {
+    let mut world = World::new(64, 40, 21);
+    fill(&mut world, 0..64, 30..40, Element::Stone);
+    fill(&mut world, 5..60, 10..30, Element::Water);
+    fill(&mut world, 20..30, 0..10, Element::Gunpowder);
+    world.set(3, 3, Element::Lava);
+    let scene = world.save();
+    assert!(scene.len() < 200, "scene took {} bytes", scene.len());
+
+    let mut copy = World::new(64, 40, 99);
+    copy.load(&scene).unwrap();
+    for y in 0..40 {
+        for x in 0..64 {
+            assert_eq!(copy.get(x, y), world.get(x, y), "mismatch at {x},{y}");
+        }
+    }
+}
+
+#[test]
+fn broken_scenes_are_rejected() {
+    let mut world = World::new(16, 16, 22);
+    let scene = world.save();
+    assert!(World::new(16, 8, 1).load(&scene).is_err());
+    assert!(world.load(&scene[..scene.len() - 1]).is_err());
+    assert!(world.load(&[]).is_err());
+    let mut unknown = scene.clone();
+    *unknown.last_mut().unwrap() = 200;
+    assert!(world.load(&unknown).is_err());
+}

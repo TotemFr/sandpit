@@ -20,6 +20,8 @@ const EMPTY: Cell = Cell {
 
 const TERMINAL_SPEED: u8 = 28;
 
+const SCENE_VERSION: u8 = 1;
+
 const AROUND: [(i32, i32); 8] = [
     (-1, -1),
     (0, -1),
@@ -158,6 +160,52 @@ impl World {
                 self.cells[j].speed = 0;
             }
         }
+    }
+
+    pub fn save(&self) -> Vec<u8> {
+        let mut scene = vec![SCENE_VERSION];
+        scene.extend_from_slice(&(self.width as u16).to_le_bytes());
+        scene.extend_from_slice(&(self.height as u16).to_le_bytes());
+        for run in self.cells.chunk_by(|a, b| a.element == b.element) {
+            for piece in run.chunks(255) {
+                scene.extend_from_slice(&[piece.len() as u8, piece[0].element.id()]);
+            }
+        }
+        scene
+    }
+
+    pub fn load(&mut self, scene: &[u8]) -> Result<(), &'static str> {
+        let [version, w0, w1, h0, h1, runs @ ..] = scene else {
+            return Err("scene is too short");
+        };
+        if *version != SCENE_VERSION {
+            return Err("scene is from a different version");
+        }
+        let (width, height) = (
+            u16::from_le_bytes([*w0, *w1]),
+            u16::from_le_bytes([*h0, *h1]),
+        );
+        if (width as usize, height as usize) != (self.width, self.height) {
+            return Err("scene has a different size");
+        }
+        let (runs, []) = runs.as_chunks::<2>() else {
+            return Err("scene ends halfway through a run");
+        };
+        if runs.iter().any(|[_, id]| Element::from_id(*id).is_none()) {
+            return Err("scene has an unknown element");
+        }
+        if runs.iter().map(|[count, _]| *count as usize).sum::<usize>() != self.cells.len() {
+            return Err("scene does not fill the grid");
+        }
+        let mut i = 0;
+        for &[count, id] in runs {
+            let element = Element::from_id(id).ok_or("scene has an unknown element")?;
+            for _ in 0..count {
+                self.cells[i] = self.spawn(element);
+                i += 1;
+            }
+        }
+        Ok(())
     }
 
     pub fn step(&mut self) {
