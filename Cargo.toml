@@ -10,3 +10,6 @@ repository = "https://github.com/TotemFr/sandpit"
 
 [profile.release]
 lto = true
+
+[dev-dependencies]
+gif = "0.14"
