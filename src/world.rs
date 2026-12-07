@@ -1,0 +1,156 @@
+use crate::element::{Element, Kind};
+use crate::rng::Rng;
+
+#[derive(Clone, Copy)]
+struct Cell {
+    element: Element,
+    shade: u8,
+    clock: bool,
+}
+
+const EMPTY: Cell = Cell {
+    element: Element::Empty,
+    shade: 0,
+    clock: false,
+};
+
+pub struct World {
+    width: usize,
+    height: usize,
+    cells: Vec<Cell>,
+    pixels: Vec<u8>,
+    rng: Rng,
+    clock: bool,
+    frame: u64,
+}
+
+impl World {
+    pub fn new(width: usize, height: usize, seed: u64) -> World {
+        World {
+            width,
+            height,
+            cells: vec![EMPTY; width * height],
+            pixels: vec![255; width * height * 4],
+            rng: Rng::new(seed),
+            clock: false,
+            frame: 0,
+        }
+    }
+
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    pub fn height(&self) -> usize {
+        self.height
+    }
+
+    pub fn get(&self, x: usize, y: usize) -> Element {
+        self.cells[y * self.width + x].element
+    }
+
+    pub fn set(&mut self, x: usize, y: usize, element: Element) {
+        let cell = self.spawn(element);
+        self.cells[y * self.width + x] = cell;
+    }
+
+    pub fn count(&self, element: Element) -> usize {
+        self.cells.iter().filter(|c| c.element == element).count()
+    }
+
+    pub fn particle_count(&self) -> usize {
+        self.cells.len() - self.count(Element::Empty)
+    }
+
+    pub fn clear(&mut self) {
+        self.cells.fill(EMPTY);
+    }
+
+    pub fn paint(&mut self, cx: i32, cy: i32, radius: i32, element: Element) {
+        for y in cy - radius..=cy + radius {
+            for x in cx - radius..=cx + radius {
+                let (dx, dy) = (x - cx, y - cy);
+                if dx * dx + dy * dy > radius * radius {
+                    continue;
+                }
+                let Some(i) = self.index(x, y) else { continue };
+                if element == Element::Empty {
+                    self.cells[i] = EMPTY;
+                } else if self.cells[i].element == Element::Empty {
+                    self.cells[i] = self.spawn(element);
+                }
+            }
+        }
+    }
+
+    pub fn step(&mut self) {
+        self.clock = !self.clock;
+        let left_to_right = self.frame.is_multiple_of(2);
+        for y in (0..self.height as i32).rev() {
+            for i in 0..self.width as i32 {
+                let x = if left_to_right {
+                    i
+                } else {
+                    self.width as i32 - 1 - i
+                };
+                self.update(x, y);
+            }
+        }
+        self.frame += 1;
+    }
+
+    pub fn render(&mut self) -> &[u8] {
+        for (cell, pixel) in self.cells.iter().zip(self.pixels.chunks_exact_mut(4)) {
+            pixel[..3].copy_from_slice(&cell.element.color(cell.shade));
+        }
+        &self.pixels
+    }
+
+    fn spawn(&mut self, element: Element) -> Cell {
+        Cell {
+            element,
+            shade: self.rng.next_u32() as u8,
+            clock: self.clock,
+        }
+    }
+
+    fn index(&self, x: i32, y: i32) -> Option<usize> {
+        let inside = x >= 0 && y >= 0 && (x as usize) < self.width && (y as usize) < self.height;
+        inside.then(|| y as usize * self.width + x as usize)
+    }
+
+    fn update(&mut self, x: i32, y: i32) {
+        let i = y as usize * self.width + x as usize;
+        let cell = self.cells[i];
+        if cell.element == Element::Empty || cell.clock == self.clock {
+            return;
+        }
+        self.cells[i].clock = self.clock;
+        if cell.element.kind() == Kind::Powder {
+            self.update_powder(x, y);
+        }
+    }
+
+    fn update_powder(&mut self, x: i32, y: i32) {
+        let dir = self.rng.sign();
+        for dx in [0, dir, -dir] {
+            if self.sink(x, y, x + dx, y + 1) {
+                return;
+            }
+        }
+    }
+
+    fn sink(&mut self, x: i32, y: i32, tx: i32, ty: i32) -> bool {
+        let i = y as usize * self.width + x as usize;
+        let Some(j) = self.index(tx, ty) else {
+            return false;
+        };
+        let (mover, target) = (self.cells[i].element, self.cells[j].element);
+        if target.is_fluid() && mover.density() > target.density() {
+            self.cells.swap(i, j);
+            true
+        } else {
+            false
+        }
+    }
+}
