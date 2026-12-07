@@ -150,7 +150,9 @@ impl World {
         self.cells[i].clock = self.clock;
         match cell.element {
             Element::Fire => self.update_fire(x, y),
-            Element::Smoke => self.update_smoke(x, y),
+            Element::Smoke | Element::Steam => self.update_vapour(x, y),
+            Element::Lava => self.update_lava(x, y),
+            Element::Ice => self.update_ice(x, y),
             _ => match cell.element.kind() {
                 Kind::Powder => self.update_powder(x, y),
                 Kind::Liquid => self.update_liquid(x, y),
@@ -194,6 +196,46 @@ impl World {
         }
     }
 
+    fn update_lava(&mut self, x: i32, y: i32) {
+        let i = y as usize * self.width + x as usize;
+        let glow = self.cells[i].shade as i32 + self.rng.below(41) as i32 - 20;
+        self.cells[i].shade = glow.clamp(0, 255) as u8;
+        for (dx, dy) in ADJACENT {
+            let neighbour = self.element_at(x + dx, y + dy);
+            if neighbour == Element::Water {
+                self.cells[i] = self.spawn(Element::Stone);
+                self.replace(x + dx, y + dy, Element::Steam);
+                return;
+            }
+            if neighbour.flammability() > 0.0 && self.rng.chance(neighbour.flammability() * 2.0) {
+                self.ignite(x + dx, y + dy);
+            }
+        }
+        if self.rng.chance(0.35) {
+            self.update_liquid(x, y);
+        }
+    }
+
+    fn update_ice(&mut self, x: i32, y: i32) {
+        for (dx, dy) in ADJACENT {
+            match self.element_at(x + dx, y + dy) {
+                Element::Fire | Element::Lava if self.rng.chance(0.08) => {
+                    self.replace(x, y, Element::Water);
+                    return;
+                }
+                Element::Water if self.rng.chance(0.004) => {
+                    self.replace(x + dx, y + dy, Element::Ice);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn replace(&mut self, x: i32, y: i32, element: Element) {
+        let i = y as usize * self.width + x as usize;
+        self.cells[i] = self.spawn(element);
+    }
+
     fn ignite(&mut self, x: i32, y: i32) {
         let i = y as usize * self.width + x as usize;
         let (shortest, longest) = self.cells[i].element.burn_time();
@@ -201,10 +243,13 @@ impl World {
         self.cells[i].life = self.rng.between(shortest, longest);
     }
 
-    fn update_smoke(&mut self, x: i32, y: i32) {
+    fn update_vapour(&mut self, x: i32, y: i32) {
         let i = y as usize * self.width + x as usize;
         if self.cells[i].life == 0 {
-            self.cells[i] = EMPTY;
+            self.cells[i] = match self.cells[i].element {
+                Element::Steam => self.spawn(Element::Water),
+                _ => EMPTY,
+            };
             return;
         }
         self.cells[i].life -= 1;

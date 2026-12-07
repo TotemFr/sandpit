@@ -161,3 +161,38 @@ fn water_puts_out_fire() {
     assert_eq!(world.count(Element::Fire), 0);
     assert!(world.count(Element::Wood) > 250, "the fire kept burning");
 }
+
+#[test]
+fn lava_and_water_make_stone_and_steam() {
+    let mut world = World::new(20, 30, 9);
+    fill(&mut world, 0..20, 20..30, Element::Water);
+    fill(&mut world, 5..15, 10..14, Element::Lava);
+    run(&mut world, 40);
+    assert!(world.count(Element::Stone) > 0);
+    assert!(world.count(Element::Steam) > 0);
+    assert!(world.count(Element::Lava) < 40);
+}
+
+#[test]
+fn steam_condenses_back_into_water() {
+    let mut world = World::new(20, 20, 10);
+    fill(&mut world, 0..20, 15..20, Element::Steam);
+    run(&mut world, 600);
+    assert_eq!(world.count(Element::Steam), 0);
+    assert_eq!(world.count(Element::Water), 100);
+}
+
+#[test]
+fn ice_freezes_water_and_melts_next_to_lava() {
+    let mut world = World::new(20, 20, 11);
+    fill(&mut world, 0..20, 10..20, Element::Water);
+    world.set(10, 15, Element::Ice);
+    run(&mut world, 2000);
+    assert!(world.count(Element::Ice) > 20, "the ice barely spread");
+
+    let mut world = World::new(20, 20, 12);
+    fill(&mut world, 0..20, 19..20, Element::Ice);
+    fill(&mut world, 0..20, 17..19, Element::Lava);
+    run(&mut world, 30);
+    assert!(world.count(Element::Ice) < 20, "the ice never melted");
+}

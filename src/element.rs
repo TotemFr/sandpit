@@ -9,6 +9,9 @@ pub enum Element {
     Wood,
     Fire,
     Smoke,
+    Steam,
+    Lava,
+    Ice,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -23,7 +26,7 @@ pub enum Kind {
 const BACKGROUND: [u8; 3] = [16, 16, 20];
 
 impl Element {
-    pub const ALL: [Element; 8] = [
+    pub const ALL: [Element; 11] = [
         Element::Empty,
         Element::Sand,
         Element::Water,
@@ -32,6 +35,9 @@ impl Element {
         Element::Wood,
         Element::Fire,
         Element::Smoke,
+        Element::Steam,
+        Element::Lava,
+        Element::Ice,
     ];
 
     pub fn from_id(id: u8) -> Option<Element> {
@@ -52,6 +58,9 @@ impl Element {
             Element::Wood => "wood",
             Element::Fire => "fire",
             Element::Smoke => "smoke",
+            Element::Steam => "steam",
+            Element::Lava => "lava",
+            Element::Ice => "ice",
         }
     }
 
@@ -59,21 +68,23 @@ impl Element {
         match self {
             Element::Empty => Kind::Empty,
             Element::Sand => Kind::Powder,
-            Element::Water | Element::Oil => Kind::Liquid,
-            Element::Stone | Element::Wood => Kind::Solid,
-            Element::Fire | Element::Smoke => Kind::Gas,
+            Element::Water | Element::Oil | Element::Lava => Kind::Liquid,
+            Element::Stone | Element::Wood | Element::Ice => Kind::Solid,
+            Element::Fire | Element::Smoke | Element::Steam => Kind::Gas,
         }
     }
 
     pub(crate) fn density(self) -> i8 {
         match self {
+            Element::Steam => -3,
             Element::Smoke => -2,
             Element::Fire => -1,
             Element::Empty => 0,
             Element::Oil => 2,
             Element::Water => 3,
+            Element::Lava => 5,
             Element::Sand => 6,
-            Element::Stone | Element::Wood => 100,
+            Element::Stone | Element::Wood | Element::Ice => 100,
         }
     }
 
@@ -85,6 +96,7 @@ impl Element {
         match self {
             Element::Water => 6,
             Element::Oil => 4,
+            Element::Lava => 1,
             _ => 0,
         }
     }
@@ -109,6 +121,7 @@ impl Element {
         match self {
             Element::Fire => (15, 40),
             Element::Smoke => (40, 100),
+            Element::Steam => (90, 220),
             _ => (0, 0),
         }
     }
@@ -118,11 +131,14 @@ impl Element {
             Element::Empty => return BACKGROUND,
             Element::Fire => return mix([190, 40, 8], [255, 210, 70], shade),
             Element::Smoke => return mix(BACKGROUND, [72, 72, 78], life.min(60) * 4),
+            Element::Steam => return mix(BACKGROUND, [196, 204, 214], 120 + life.min(45) * 3),
+            Element::Lava => return mix([200, 48, 6], [255, 150, 30], shade),
             Element::Sand => ([212, 182, 112], 18),
             Element::Water => ([46, 96, 204], 8),
             Element::Oil => ([92, 66, 34], 10),
             Element::Stone => ([108, 108, 114], 14),
             Element::Wood => ([112, 74, 42], 16),
+            Element::Ice => ([168, 212, 236], 10),
         };
         let offset = (shade as i32 - 128) * spread / 128;
         base.map(|c| (c as i32 + offset).clamp(0, 255) as u8)
