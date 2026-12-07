@@ -5,6 +5,7 @@ use crate::rng::Rng;
 struct Cell {
     element: Element,
     shade: u8,
+    life: u8,
     speed: u8,
     clock: bool,
 }
@@ -12,11 +13,25 @@ struct Cell {
 const EMPTY: Cell = Cell {
     element: Element::Empty,
     shade: 0,
+    life: 0,
     speed: 0,
     clock: false,
 };
 
 const TERMINAL_SPEED: u8 = 28;
+
+const AROUND: [(i32, i32); 8] = [
+    (-1, -1),
+    (0, -1),
+    (1, -1),
+    (-1, 0),
+    (1, 0),
+    (-1, 1),
+    (0, 1),
+    (1, 1),
+];
+
+const ADJACENT: [(i32, i32); 4] = [(0, -1), (-1, 0), (1, 0), (0, 1)];
 
 pub struct World {
     width: usize,
@@ -105,15 +120,17 @@ impl World {
 
     pub fn render(&mut self) -> &[u8] {
         for (cell, pixel) in self.cells.iter().zip(self.pixels.chunks_exact_mut(4)) {
-            pixel[..3].copy_from_slice(&cell.element.color(cell.shade));
+            pixel[..3].copy_from_slice(&cell.element.color(cell.shade, cell.life));
         }
         &self.pixels
     }
 
     fn spawn(&mut self, element: Element) -> Cell {
+        let (shortest, longest) = element.lifetime();
         Cell {
             element,
             shade: self.rng.next_u32() as u8,
+            life: self.rng.between(shortest, longest),
             speed: 0,
             clock: self.clock,
         }
@@ -131,10 +148,92 @@ impl World {
             return;
         }
         self.cells[i].clock = self.clock;
-        match cell.element.kind() {
-            Kind::Powder => self.update_powder(x, y),
-            Kind::Liquid => self.update_liquid(x, y),
-            Kind::Empty | Kind::Solid => {}
+        match cell.element {
+            Element::Fire => self.update_fire(x, y),
+            Element::Smoke => self.update_smoke(x, y),
+            _ => match cell.element.kind() {
+                Kind::Powder => self.update_powder(x, y),
+                Kind::Liquid => self.update_liquid(x, y),
+                Kind::Empty | Kind::Solid | Kind::Gas => {}
+            },
+        }
+    }
+
+    fn update_fire(&mut self, x: i32, y: i32) {
+        let i = y as usize * self.width + x as usize;
+        for (dx, dy) in ADJACENT {
+            if self.element_at(x + dx, y + dy) == Element::Water {
+                self.cells[i] = self.spawn(Element::Smoke);
+                return;
+            }
+        }
+        for (dx, dy) in AROUND {
+            let fuel = self.element_at(x + dx, y + dy);
+            if fuel.flammability() > 0.0 && self.rng.chance(fuel.flammability()) {
+                self.ignite(x + dx, y + dy);
+            }
+        }
+        self.cells[i].shade = self.rng.next_u32() as u8;
+        if self.cells[i].life == 0 {
+            self.cells[i] = if self.rng.chance(0.4) {
+                self.spawn(Element::Smoke)
+            } else {
+                EMPTY
+            };
+            return;
+        }
+        self.cells[i].life -= 1;
+        if self.cells[i].life > 10 && self.rng.chance(0.25) {
+            let tx = x + self.rng.sign();
+            if let Some(j) = self.index(tx, y - 1)
+                && self.cells[j].element == Element::Empty
+            {
+                self.cells[j] = self.spawn(Element::Fire);
+                self.cells[j].life = self.rng.between(2, 8);
+            }
+        }
+    }
+
+    fn ignite(&mut self, x: i32, y: i32) {
+        let i = y as usize * self.width + x as usize;
+        let (shortest, longest) = self.cells[i].element.burn_time();
+        self.cells[i] = self.spawn(Element::Fire);
+        self.cells[i].life = self.rng.between(shortest, longest);
+    }
+
+    fn update_smoke(&mut self, x: i32, y: i32) {
+        let i = y as usize * self.width + x as usize;
+        if self.cells[i].life == 0 {
+            self.cells[i] = EMPTY;
+            return;
+        }
+        self.cells[i].life -= 1;
+        self.rise(x, y);
+    }
+
+    fn rise(&mut self, x: i32, y: i32) {
+        if self.rng.chance(0.3) {
+            return;
+        }
+        let drift = self.rng.below(3) as i32 - 1;
+        for (dx, dy) in [(drift, -1), (0, -1), (self.rng.sign(), 0)] {
+            if self.float(x, y, x + dx, y + dy) {
+                return;
+            }
+        }
+    }
+
+    fn float(&mut self, x: i32, y: i32, tx: i32, ty: i32) -> bool {
+        let i = y as usize * self.width + x as usize;
+        let Some(j) = self.index(tx, ty) else {
+            return false;
+        };
+        let (mover, target) = (self.cells[i].element, self.cells[j].element);
+        if target.is_fluid() && target != Element::Fire && mover.density() < target.density() {
+            self.cells.swap(i, j);
+            true
+        } else {
+            false
         }
     }
 

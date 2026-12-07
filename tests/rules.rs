@@ -127,3 +127,37 @@ fn falling_sand_speeds_up() {
         .unwrap();
     assert!(y > 40, "after 20 ticks the grain is only at row {y}");
 }
+
+#[test]
+fn fire_burns_wood_away() {
+    let mut world = World::new(30, 30, 6);
+    fill(&mut world, 10..20, 15..25, Element::Wood);
+    world.set(15, 14, Element::Fire);
+    run(&mut world, 100);
+    assert!(world.count(Element::Wood) < 100, "wood did not catch");
+
+    run(&mut world, 3000);
+    assert_eq!(world.count(Element::Wood), 0);
+    assert_eq!(world.count(Element::Fire), 0);
+}
+
+#[test]
+fn fire_dies_without_fuel() {
+    let mut world = World::new(30, 30, 7);
+    fill(&mut world, 10..20, 10..20, Element::Fire);
+    run(&mut world, 300);
+    assert_eq!(world.count(Element::Fire), 0);
+    assert_eq!(world.count(Element::Smoke), 0, "smoke should fade too");
+}
+
+#[test]
+fn water_puts_out_fire() {
+    let mut world = World::new(30, 30, 8);
+    fill(&mut world, 0..30, 20..30, Element::Wood);
+    world.set(15, 19, Element::Fire);
+    run(&mut world, 5);
+    fill(&mut world, 0..30, 0..8, Element::Water);
+    run(&mut world, 400);
+    assert_eq!(world.count(Element::Fire), 0);
+    assert!(world.count(Element::Wood) > 250, "the fire kept burning");
+}

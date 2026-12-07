@@ -15,6 +15,18 @@ impl Rng {
         (self.0.wrapping_mul(0x2545_f491_4f6c_dd1d) >> 32) as u32
     }
 
+    pub fn below(&mut self, n: u32) -> u32 {
+        ((self.next_u32() as u64 * n as u64) >> 32) as u32
+    }
+
+    pub fn between(&mut self, low: u8, high: u8) -> u8 {
+        low + self.below((high - low) as u32 + 1) as u8
+    }
+
+    pub fn chance(&mut self, p: f32) -> bool {
+        ((self.next_u32() >> 8) as f32) < p * (1 << 24) as f32
+    }
+
     pub fn sign(&mut self) -> i32 {
         if self.next_u32() & 1 == 0 { -1 } else { 1 }
     }

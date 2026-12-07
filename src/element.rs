@@ -6,6 +6,9 @@ pub enum Element {
     Water,
     Oil,
     Stone,
+    Wood,
+    Fire,
+    Smoke,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -14,17 +17,21 @@ pub enum Kind {
     Solid,
     Powder,
     Liquid,
+    Gas,
 }
 
 const BACKGROUND: [u8; 3] = [16, 16, 20];
 
 impl Element {
-    pub const ALL: [Element; 5] = [
+    pub const ALL: [Element; 8] = [
         Element::Empty,
         Element::Sand,
         Element::Water,
         Element::Oil,
         Element::Stone,
+        Element::Wood,
+        Element::Fire,
+        Element::Smoke,
     ];
 
     pub fn from_id(id: u8) -> Option<Element> {
@@ -42,6 +49,9 @@ impl Element {
             Element::Water => "water",
             Element::Oil => "oil",
             Element::Stone => "stone",
+            Element::Wood => "wood",
+            Element::Fire => "fire",
+            Element::Smoke => "smoke",
         }
     }
 
@@ -50,22 +60,25 @@ impl Element {
             Element::Empty => Kind::Empty,
             Element::Sand => Kind::Powder,
             Element::Water | Element::Oil => Kind::Liquid,
-            Element::Stone => Kind::Solid,
+            Element::Stone | Element::Wood => Kind::Solid,
+            Element::Fire | Element::Smoke => Kind::Gas,
         }
     }
 
     pub(crate) fn density(self) -> i8 {
         match self {
+            Element::Smoke => -2,
+            Element::Fire => -1,
             Element::Empty => 0,
-            Element::Sand => 6,
-            Element::Water => 3,
             Element::Oil => 2,
-            Element::Stone => 100,
+            Element::Water => 3,
+            Element::Sand => 6,
+            Element::Stone | Element::Wood => 100,
         }
     }
 
     pub(crate) fn is_fluid(self) -> bool {
-        matches!(self.kind(), Kind::Empty | Kind::Liquid)
+        matches!(self.kind(), Kind::Empty | Kind::Liquid | Kind::Gas)
     }
 
     pub(crate) fn spread(self) -> i32 {
@@ -76,15 +89,47 @@ impl Element {
         }
     }
 
-    pub(crate) fn color(self, shade: u8) -> [u8; 3] {
+    pub(crate) fn flammability(self) -> f32 {
+        match self {
+            Element::Oil => 0.3,
+            Element::Wood => 0.05,
+            _ => 0.0,
+        }
+    }
+
+    pub(crate) fn burn_time(self) -> (u8, u8) {
+        match self {
+            Element::Oil => (30, 60),
+            Element::Wood => (150, 220),
+            _ => (15, 40),
+        }
+    }
+
+    pub(crate) fn lifetime(self) -> (u8, u8) {
+        match self {
+            Element::Fire => (15, 40),
+            Element::Smoke => (40, 100),
+            _ => (0, 0),
+        }
+    }
+
+    pub(crate) fn color(self, shade: u8, life: u8) -> [u8; 3] {
         let (base, spread): ([u8; 3], i32) = match self {
             Element::Empty => return BACKGROUND,
+            Element::Fire => return mix([190, 40, 8], [255, 210, 70], shade),
+            Element::Smoke => return mix(BACKGROUND, [72, 72, 78], life.min(60) * 4),
             Element::Sand => ([212, 182, 112], 18),
             Element::Water => ([46, 96, 204], 8),
             Element::Oil => ([92, 66, 34], 10),
             Element::Stone => ([108, 108, 114], 14),
+            Element::Wood => ([112, 74, 42], 16),
         };
         let offset = (shade as i32 - 128) * spread / 128;
         base.map(|c| (c as i32 + offset).clamp(0, 255) as u8)
     }
+}
+
+fn mix(from: [u8; 3], to: [u8; 3], amount: u8) -> [u8; 3] {
+    let t = amount as i32;
+    [0, 1, 2].map(|c| (from[c] as i32 + (to[c] as i32 - from[c] as i32) * t / 255) as u8)
 }
