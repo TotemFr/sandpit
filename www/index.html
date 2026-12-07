@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sandpit</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main>
+    <div id="stage">
+      <canvas id="screen" width="320" height="200"></canvas>
+    </div>
+    <aside>
+      <h1>sandpit</h1>
+      <div id="tools"></div>
+      <div class="row">
+        <button id="smaller" title="smaller brush ([)">-</button>
+        <button id="bigger" title="bigger brush (])">+</button>
+      </div>
+      <div class="row">
+        <button id="pause" title="space">pause</button>
+        <button id="step" title=".">step</button>
+        <button id="clear" title="c">clear</button>
+      </div>
+      <p id="status">loading</p>
+      <p class="help">drag to paint, scroll or [ ] for brush size, space pauses, . steps, c clears</p>
+    </aside>
+  </main>
+</body>
+</html>
