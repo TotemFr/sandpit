@@ -43,7 +43,7 @@ cargo run --release --example demo -- assets/demo.gif
 
 The world is a 320 by 200 grid kept in one flat `Vec` of small cells. Each tick walks the grid from the bottom row up, alternating between left-to-right and right-to-left, and lets every cell move or react according to its element. A one-bit clock on each cell stops a particle from being updated twice when it moves into a row that hasn't been visited yet. Falling particles carry a speed that grows every tick, so they cover several cells per frame once they get going. All the randomness comes from a small seeded xorshift generator, which makes runs repeatable.
 
-The simulation crate has no dependencies and knows nothing about the web, so it's tested with plain `cargo test`. The `web` crate wraps it with wasm-bindgen, and the page copies the RGBA buffer straight out of wasm memory into an `ImageData` each frame.
+The simulation crate has no dependencies and knows nothing about the web, so it's tested with plain `cargo test`. The `web` crate wraps it with wasm-bindgen, and the page copies the RGBA buffer straight out of wasm memory into an `ImageData` each frame. A shared link is the grid run-length encoded in Rust, then deflated with the browser's `CompressionStream`, so most scenes fit in a few hundred characters.
 
 ## License
 
