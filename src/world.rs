@@ -5,14 +5,18 @@ use crate::rng::Rng;
 struct Cell {
     element: Element,
     shade: u8,
+    speed: u8,
     clock: bool,
 }
 
 const EMPTY: Cell = Cell {
     element: Element::Empty,
     shade: 0,
+    speed: 0,
     clock: false,
 };
+
+const TERMINAL_SPEED: u8 = 28;
 
 pub struct World {
     width: usize,
@@ -110,6 +114,7 @@ impl World {
         Cell {
             element,
             shade: self.rng.next_u32() as u8,
+            speed: 0,
             clock: self.clock,
         }
     }
@@ -134,8 +139,11 @@ impl World {
     }
 
     fn update_powder(&mut self, x: i32, y: i32) {
+        if self.fall(x, y) {
+            return;
+        }
         let dir = self.rng.sign();
-        for dx in [0, dir, -dir] {
+        for dx in [dir, -dir] {
             if self.sink(x, y, x + dx, y + 1) {
                 return;
             }
@@ -143,8 +151,11 @@ impl World {
     }
 
     fn update_liquid(&mut self, x: i32, y: i32) {
+        if self.fall(x, y) {
+            return;
+        }
         let dir = self.rng.sign();
-        for dx in [0, dir, -dir] {
+        for dx in [dir, -dir] {
             if self.sink(x, y, x + dx, y + 1) {
                 return;
             }
@@ -167,6 +178,26 @@ impl World {
                 return;
             }
         }
+    }
+
+    fn fall(&mut self, x: i32, y: i32) -> bool {
+        let i = y as usize * self.width + x as usize;
+        let mut speed = (self.cells[i].speed + 1).min(TERMINAL_SPEED);
+        let mut fallen = 0;
+        for _ in 0..1 + speed / 4 {
+            let below = self.element_at(x, y + fallen + 1);
+            if !self.sink(x, y + fallen, x, y + fallen + 1) {
+                break;
+            }
+            fallen += 1;
+            if below != Element::Empty {
+                speed = speed.min(4);
+                break;
+            }
+        }
+        let j = (y + fallen) as usize * self.width + x as usize;
+        self.cells[j].speed = if fallen > 0 { speed } else { 0 };
+        fallen > 0
     }
 
     fn element_at(&self, x: i32, y: i32) -> Element {

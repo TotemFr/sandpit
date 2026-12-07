@@ -114,3 +114,16 @@ fn oil_floats_on_water() {
         }
     }
 }
+
+#[test]
+fn falling_sand_speeds_up() {
+    let mut world = World::new(5, 100, 5);
+    world.set(2, 0, Element::Sand);
+    world.step();
+    assert_eq!(world.get(2, 1), Element::Sand, "first tick moves one cell");
+    run(&mut world, 19);
+    let y = (0..100)
+        .find(|&y| world.get(2, y) == Element::Sand)
+        .unwrap();
+    assert!(y > 40, "after 20 ticks the grain is only at row {y}");
+}
