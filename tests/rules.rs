@@ -269,3 +269,24 @@ fn same_seed_gives_same_result() {
     assert_eq!(scene(42), scene(42));
     assert_ne!(scene(42), scene(43));
 }
+
+#[test]
+fn gunpowder_explodes_in_a_chain() {
+    let mut world = World::new(80, 20, 18);
+    fill(&mut world, 0..80, 19..20, Element::Stone);
+    fill(&mut world, 5..75, 17..19, Element::Gunpowder);
+    world.set(5, 16, Element::Fire);
+    run(&mut world, 120);
+    assert_eq!(world.count(Element::Gunpowder), 0);
+    assert_eq!(world.count(Element::Stone), 80, "the blast broke stone");
+}
+
+#[test]
+fn explosions_blow_holes_in_wood() {
+    let mut world = World::new(40, 40, 19);
+    fill(&mut world, 0..40, 20..40, Element::Wood);
+    world.set(20, 19, Element::Gunpowder);
+    world.set(21, 19, Element::Fire);
+    world.step();
+    assert!(world.count(Element::Wood) < 800 - 30);
+}

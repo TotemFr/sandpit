@@ -56,6 +56,8 @@ fn build_scene(world: &mut World) {
     world.paint_line((140, 185), (150, 140), 3, stone);
     world.paint_line((190, 199), (319, 199), 3, stone);
     world.paint_line((60, 95), (110, 105), 2, stone);
+    world.paint_line((150, 140), (175, 140), 2, stone);
+    world.paint_line((152, 134), (172, 134), 2, Element::Gunpowder);
 
     for x in (215..300).step_by(14) {
         world.paint_line((x, 196), (x, 150), 2, Element::Wood);
@@ -66,6 +68,12 @@ fn build_scene(world: &mut World) {
     world.paint_line((276, 120), (276, 150), 2, Element::Wood);
 
     world.paint_line((158, 196), (182, 196), 2, Element::Ice);
+
+    for y in 186..197 {
+        for x in 305..320 {
+            world.set(x, y, Element::Gunpowder);
+        }
+    }
 }
 
 fn pour(world: &mut World, tick: usize) {
@@ -83,6 +91,12 @@ fn pour(world: &mut World, tick: usize) {
     }
     if (380..400).contains(&tick) {
         world.paint(258, 196, 3, Element::Fire);
+    }
+    if tick == 700 {
+        world.paint(310, 186, 4, Element::Fire);
+    }
+    if tick == 760 {
+        world.paint(176, 134, 3, Element::Fire);
     }
     if (480..640).contains(&tick) {
         world.paint(120, 8, 3, Element::Lava);

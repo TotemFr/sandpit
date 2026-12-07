@@ -14,6 +14,7 @@ pub enum Element {
     Ice,
     Plant,
     Acid,
+    Gunpowder,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -28,7 +29,7 @@ pub enum Kind {
 const BACKGROUND: [u8; 3] = [16, 16, 20];
 
 impl Element {
-    pub const ALL: [Element; 13] = [
+    pub const ALL: [Element; 14] = [
         Element::Empty,
         Element::Sand,
         Element::Water,
@@ -42,6 +43,7 @@ impl Element {
         Element::Ice,
         Element::Plant,
         Element::Acid,
+        Element::Gunpowder,
     ];
 
     pub fn from_id(id: u8) -> Option<Element> {
@@ -67,6 +69,7 @@ impl Element {
             Element::Ice => "ice",
             Element::Plant => "plant",
             Element::Acid => "acid",
+            Element::Gunpowder => "gunpowder",
         }
     }
 
@@ -77,7 +80,7 @@ impl Element {
     pub(crate) fn kind(self) -> Kind {
         match self {
             Element::Empty => Kind::Empty,
-            Element::Sand => Kind::Powder,
+            Element::Sand | Element::Gunpowder => Kind::Powder,
             Element::Water | Element::Oil | Element::Lava | Element::Acid => Kind::Liquid,
             Element::Stone | Element::Wood | Element::Ice | Element::Plant => Kind::Solid,
             Element::Fire | Element::Smoke | Element::Steam => Kind::Gas,
@@ -94,7 +97,7 @@ impl Element {
             Element::Water => 3,
             Element::Acid => 4,
             Element::Lava => 5,
-            Element::Sand => 6,
+            Element::Sand | Element::Gunpowder => 6,
             Element::Stone | Element::Wood | Element::Ice | Element::Plant => 100,
         }
     }
@@ -114,6 +117,7 @@ impl Element {
 
     pub(crate) fn flammability(self) -> f32 {
         match self {
+            Element::Gunpowder => 1.0,
             Element::Oil => 0.3,
             Element::Plant => 0.1,
             Element::Wood => 0.05,
@@ -133,7 +137,12 @@ impl Element {
     pub(crate) fn dissolves_in_acid(self) -> bool {
         matches!(
             self,
-            Element::Sand | Element::Oil | Element::Wood | Element::Ice | Element::Plant
+            Element::Sand
+                | Element::Oil
+                | Element::Wood
+                | Element::Ice
+                | Element::Plant
+                | Element::Gunpowder
         )
     }
 
@@ -161,6 +170,7 @@ impl Element {
             Element::Ice => ([168, 212, 236], 10),
             Element::Plant => ([58, 150, 62], 22),
             Element::Acid => ([124, 228, 48], 14),
+            Element::Gunpowder => ([58, 56, 60], 34),
         };
         let offset = (shade as i32 - 128) * spread / 128;
         base.map(|c| (c as i32 + offset).clamp(0, 255) as u8)

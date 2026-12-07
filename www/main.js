@@ -17,6 +17,7 @@ const tools = [
   { name: 'acid', key: '0' },
   { name: 'smoke', key: '-' },
   { name: 'steam', key: '=' },
+  { name: 'gunpowder', key: 'g' },
   { name: 'eraser', key: 'e' },
 ];
 

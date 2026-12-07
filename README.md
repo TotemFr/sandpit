@@ -10,14 +10,14 @@ Play it at https://totemfr.github.io/sandpit/
 
 - Drag on the canvas to paint. A finger works too.
 - The scroll wheel or `[` and `]` change the brush size.
-- Pick a material from the toolbar or with the keys: `1` sand, `2` water, `3` oil, `4` stone, `5` wood, `6` fire, `7` lava, `8` ice, `9` plant, `0` acid, `-` smoke, `=` steam, `e` eraser.
+- Pick a material from the toolbar or with the keys: `1` sand, `2` water, `3` oil, `4` stone, `5` wood, `6` fire, `7` lava, `8` ice, `9` plant, `0` acid, `-` smoke, `=` steam, `g` gunpowder, `e` eraser.
 - Space pauses, `.` steps one frame while paused and `c` clears the screen.
 
 ## Elements
 
 Sand falls, piles up and sinks through anything runnier than itself. Water spreads out until it's level and puts out fire. Oil floats on water and burns well. Stone and wood stay where you draw them, and wood burns slowly.
 
-Fire only lasts a moment, but it catches anything flammable it touches and leaves smoke that drifts up and fades. Steam rises and turns back into water after a while. Lava creeps along, sets things alight and hardens into stone where it meets water, giving off steam. Ice slowly freezes the water around it and melts near fire or lava. Plants grow into water. Acid eats through most things apart from stone and water, and gets used up as it goes.
+Fire only lasts a moment, but it catches anything flammable it touches and leaves smoke that drifts up and fades. Steam rises and turns back into water after a while. Lava creeps along, sets things alight and hardens into stone where it meets water, giving off steam. Ice slowly freezes the water around it and melts near fire or lava. Plants grow into water. Acid eats through most things apart from stone and water, and gets used up as it goes. Gunpowder piles up like sand until a spark reaches it, then blows a hole in whatever is around it and sets off any gunpowder nearby.
 
 ## Building
 

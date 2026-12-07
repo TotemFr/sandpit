@@ -280,9 +280,48 @@ impl World {
 
     fn ignite(&mut self, x: i32, y: i32) {
         let i = y as usize * self.width + x as usize;
+        if self.cells[i].element == Element::Gunpowder {
+            self.explode(x, y);
+            return;
+        }
         let (shortest, longest) = self.cells[i].element.burn_time();
         self.cells[i] = self.spawn(Element::Fire);
         self.cells[i].life = self.rng.between(shortest, longest);
+    }
+
+    fn explode(&mut self, cx: i32, cy: i32) {
+        let radius = 9;
+        for y in cy - radius..=cy + radius {
+            for x in cx - radius..=cx + radius {
+                let (dx, dy) = (x - cx, y - cy);
+                let Some(i) = self.index(x, y) else { continue };
+                if dx * dx + dy * dy > radius * radius {
+                    continue;
+                }
+                let element = self.cells[i].element;
+                match element {
+                    Element::Stone | Element::Lava => continue,
+                    Element::Gunpowder if (dx, dy) != (0, 0) => continue,
+                    Element::Sand | Element::Water | Element::Oil | Element::Acid => {
+                        if let Some(j) = self.index(cx + dx * 2, cy + dy * 2 - radius / 2)
+                            && self.cells[j].element == Element::Empty
+                        {
+                            self.cells[j] = self.cells[i];
+                        }
+                    }
+                    _ => {}
+                }
+                let debris = match element {
+                    Element::Water | Element::Ice => Element::Steam,
+                    _ if self.rng.chance(0.7) => Element::Fire,
+                    _ => Element::Smoke,
+                };
+                self.cells[i] = self.spawn(debris);
+                if debris == Element::Fire {
+                    self.cells[i].life = self.rng.between(4, 14);
+                }
+            }
+        }
     }
 
     fn update_vapour(&mut self, x: i32, y: i32) {
