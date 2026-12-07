@@ -21,7 +21,7 @@ Fire only lasts a moment, but it catches anything flammable it touches and leave
 
 ## Building
 
-You need Rust and [wasm-pack](https://github.com/drager/wasm-pack).
+You need Rust and [wasm-pack](https://github.com/wasm-bindgen/wasm-pack).
 
 ```
 wasm-pack build web --target web --out-dir ../www/pkg
